@@ -1,4 +1,4 @@
-# /home/svc-web/.config/containers/systemd/v6check.container
+# /home/svc-v6/.config/containers/systemd/v6check.container
 [Unit]
 Description=v6check: IPv6 readiness checker
 After=network-online.target

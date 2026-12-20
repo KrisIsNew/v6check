@@ -46,3 +46,9 @@
 - The code of conduct is a short text of our own rather than a standard one: the standard texts require a contact address, and no personal address goes into the repository.
 - Repository settings made the same day, recorded here because they are not in the tree: a ruleset on `main` (pull request required with no approvals, `test` and `audit` must pass, signed commits, no force push or deletion, no bypass), private vulnerability reporting, the dependency graph, Dependabot alerts and security updates, approval of workflow runs for all outside contributors, wiki and projects switched off.
 
+## 2026-12-20: a service user of its own
+
+- **(Kris) Moved from `svc-web` to a dedicated `svc-v6` user.** The first deployment put the container next to the other web services, which share a user with a database. This service takes input from strangers and opens connections on their behalf, so it is the likeliest of them to be attacked; under its own user and subuid range a container escape reaches nothing but itself. This replaces the `svc-web` default recorded above.
+- `podman-auto-update.timer` is enabled for `svc-v6`. It could not be under `svc-web`, where updates are deliberately manual; here nothing else shares the user, so new images from `main` are picked up automatically.
+- `install -d -o` sets the owner of the last directory only. The parents it creates under the home directory stay root-owned and Podman refuses to start, hence the `chown -R` in the README.
+

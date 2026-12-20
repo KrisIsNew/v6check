@@ -176,11 +176,20 @@ resolver is exercised against a DNS server started on a loopback port.
 
 1. A push to `main` runs the tests and `cargo audit`, then builds and pushes
    `ghcr.io/krisisnew/v6check:latest` and `:sha-<commit>`.
-2. Quadlet: `deploy/v6check.container` goes to
-   `/home/svc-web/.config/containers/systemd/`.
+2. A service user of its own, so that a compromise of this container reaches
+   nothing else. Pick a subuid range that no other user has:
 
-       svcctl svc-web daemon-reload
-       svcctl svc-web start v6check.service
+       useradd --system --create-home --shell /usr/sbin/nologin svc-v6
+       usermod --add-subuids 362144-427679 --add-subgids 362144-427679 svc-v6
+       loginctl enable-linger svc-v6
+       install -d -o svc-v6 -g svc-v6 /home/svc-v6/.config/containers/systemd
+       chown -R svc-v6: /home/svc-v6/.config
+
+   Then the Quadlet, `deploy/v6check.container`, into that directory:
+
+       svcctl svc-v6 daemon-reload
+       svcctl svc-v6 start v6check.service
+       svcctl svc-v6 enable --now podman-auto-update.timer
        curl -s 'http://127.0.0.1:8092/api/v1/check?domain=example.org'
 
 3. Caddy: `deploy/Caddyfile.snippet` goes into `/home/svc-edge/Caddyfile`, then reload.
