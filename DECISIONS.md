@@ -39,3 +39,10 @@
 - The footer names the MIT licence, links the source and credits KrisIsNew by brand only. The image build bakes the commit into the binary (`V6CHECK_COMMIT`), so a running instance links to the exact source it was built from; a local `cargo build` has no commit and shows no build link.
 - Security reports go through GitHub's private advisories, so no contact address appears in the repository.
 
+## 2026-12-20: repository hygiene
+
+- **(Kris) Set the repository up as a proper open source project.**
+- Added `SECURITY.md`, `CONTRIBUTING.md`, a code of conduct, issue and pull request templates and a Dependabot configuration (cargo grouped into one weekly pull request, GitHub Actions and the Docker base image weekly).
+- The code of conduct is a short text of our own rather than a standard one: the standard texts require a contact address, and no personal address goes into the repository.
+- Repository settings made the same day, recorded here because they are not in the tree: a ruleset on `main` (pull request required with no approvals, `test` and `audit` must pass, signed commits, no force push or deletion, no bypass), private vulnerability reporting, the dependency graph, Dependabot alerts and security updates, approval of workflow runs for all outside contributors, wiki and projects switched off.
+

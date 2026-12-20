@@ -197,14 +197,8 @@ Later versions arrive through `podman auto-update`.
 
 ## Contributing
 
-Issues and pull requests are welcome. A change comes with its test;
-`cargo fmt`, `cargo clippy --all-targets -- -D warnings` and `cargo test`
-must pass, and CI runs the same three plus `cargo audit`. Decisions that
-shape the service are recorded in `DECISIONS.md`.
-
-Report a security problem privately through
-[GitHub security advisories](https://github.com/KrisIsNew/v6check/security/advisories/new)
-rather than a public issue.
+Issues and pull requests are welcome; `CONTRIBUTING.md` says how. Security
+problems go through `SECURITY.md`, not a public issue.
 
 ## Licence
 
