@@ -93,7 +93,8 @@ fn content_security_policy(extra_hosts: [&Option<String>; 2]) -> HeaderValue {
         connect.push_str(host);
     }
     let policy = format!(
-        "default-src 'none'; style-src 'self'; script-src 'self'; connect-src {connect}; \
+        "default-src 'none'; style-src 'self'; script-src 'self'; img-src 'self'; \
+         connect-src {connect}; \
          base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
     );
     HeaderValue::from_str(&policy).expect("validated host names are valid header text")
@@ -127,6 +128,7 @@ async fn serve(listen: SocketAddr) {
         .route("/", get(index))
         .route("/assets/app.css", get(stylesheet))
         .route("/assets/app.js", get(script))
+        .route("/favicon.svg", get(favicon))
         .route("/healthz", get(|| async { "ok\n" }))
         .route("/api/v1/config", get(api_config))
         .route("/api/v1/whoami", get(api_whoami))
@@ -278,6 +280,10 @@ async fn api_config(State(app): State<Arc<App>>) -> Response {
         "commit": COMMIT.filter(|commit| !commit.is_empty()),
     });
     api(StatusCode::OK, Json(body).into_response())
+}
+
+async fn favicon(State(app): State<Arc<App>>) -> Response {
+    asset(&app, "image/svg+xml", include_str!("../assets/favicon.svg"))
 }
 
 #[derive(Deserialize)]
