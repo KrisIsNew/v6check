@@ -167,6 +167,9 @@ async fn script() -> Response {
 struct CheckParams {
     #[serde(default)]
     domain: String,
+    /// `text` returns a plain-text report instead of JSON.
+    #[serde(default)]
+    format: String,
 }
 
 fn error(status: StatusCode, message: &str) -> Response {
@@ -263,7 +266,15 @@ async fn api_check(
         }
     };
 
-    let mut response = Json(&*report).into_response();
+    let mut response = if params.format == "text" {
+        let content_type = (
+            header::CONTENT_TYPE,
+            HeaderValue::from_static("text/plain; charset=utf-8"),
+        );
+        ([content_type], report.to_text()).into_response()
+    } else {
+        Json(&*report).into_response()
+    };
     no_store(&mut response);
     response
 }
