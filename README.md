@@ -51,7 +51,11 @@ instead of being reported as a failure. Grades: A from 90, B from 75, C from
 `status` is `pass`, `partial`, `fail` or `none` (not applicable). A probe is
 `open`, `refused`, `timeout`, `unreachable` or `skipped`.
 
-Errors are JSON, `{"error": "..."}`: 400 invalid domain, 404 not in DNS,
+Add `&format=text` for a plain-text report in a terminal:
+
+    curl 'https://v6.krisisnew.xyz/api/v1/check?domain=example.org&format=text'
+
+Errors are always JSON, `{"error": "..."}`: 400 invalid domain, 404 not in DNS,
 429 rate limit, 502 resolver unavailable, 503 busy, 504 timed out.
 
 `GET /` serves a one-page form over the same API; `GET /healthz` returns `ok`.

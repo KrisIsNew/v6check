@@ -228,6 +228,86 @@ pub async fn check<L: Lookup, P: Prober>(
     })
 }
 
+impl Report {
+    /// Plain-text rendering for terminals: `curl '.../check?domain=x&format=text'`.
+    pub fn to_text(&self) -> String {
+        use std::fmt::Write;
+
+        let mut out = String::new();
+        let _ = writeln!(
+            out,
+            "{}  grade {}  score {}/100",
+            self.domain, self.grade, self.score
+        );
+
+        let _ = writeln!(out, "\nwebsite: {}", self.web.status.label());
+        let _ = writeln!(out, "  AAAA  {}", list(&self.web.aaaa));
+        let _ = writeln!(out, "  A     {}", list(&self.web.a));
+        for probe in &self.web.probes {
+            let millis = probe
+                .millis
+                .map(|ms| format!(", {ms} ms"))
+                .unwrap_or_default();
+            let _ = writeln!(
+                out,
+                "  [{}]:{}  {}{millis}",
+                probe.address,
+                probe.port,
+                probe.status.label()
+            );
+        }
+        if !self.prober_has_ipv6 {
+            let _ = writeln!(out, "  checker has no IPv6 route, reachability not tested");
+        }
+
+        let _ = writeln!(out, "\nname servers: {}", self.dns.status.label());
+        for ns in &self.dns.nameservers {
+            let _ = writeln!(out, "  {}  {}", ns.host, list(&ns.aaaa));
+        }
+
+        let _ = writeln!(out, "\nmail: {}", self.mail.status.label());
+        for mx in &self.mail.mx {
+            let _ = writeln!(out, "  {}  {}", mx.host, list(&mx.aaaa));
+        }
+        out
+    }
+}
+
+fn list<T: ToString>(items: &[T]) -> String {
+    if items.is_empty() {
+        "none".to_owned()
+    } else {
+        items
+            .iter()
+            .map(ToString::to_string)
+            .collect::<Vec<_>>()
+            .join(", ")
+    }
+}
+
+impl Status {
+    fn label(self) -> &'static str {
+        match self {
+            Self::Pass => "ready",
+            Self::Partial => "partly",
+            Self::Fail => "not ready",
+            Self::None => "not applicable",
+        }
+    }
+}
+
+impl ProbeStatus {
+    fn label(self) -> &'static str {
+        match self {
+            Self::Open => "open",
+            Self::Refused => "refused",
+            Self::Timeout => "timed out",
+            Self::Unreachable => "unreachable",
+            Self::Skipped => "not a public address, not tested",
+        }
+    }
+}
+
 /// Finds the closest enclosing zone by asking for NS records up the tree.
 async fn find_zone<L: Lookup>(
     lookup: &L,
@@ -550,5 +630,30 @@ mod tests {
             check(&dead, &prober, "example.org", 1).await.unwrap_err(),
             CheckError::Resolver
         );
+    }
+
+    #[tokio::test]
+    async fn text_rendering_is_stable() {
+        let prober = FakeProber::new(vec![("2a03:3b40:fe:1cb::1", 443)]);
+        let report = check(&dual_stack(), &prober, "example.org", 1)
+            .await
+            .unwrap();
+        let expected = "\
+example.org  grade A  score 100/100
+
+website: ready
+  AAAA  2a03:3b40:fe:1cb::1
+  A     192.0.2.10
+  [2a03:3b40:fe:1cb::1]:443  open, 7 ms
+  [2a03:3b40:fe:1cb::1]:80  refused
+
+name servers: ready
+  ns1.example.net  2a03:3b40::53
+  ns2.example.net  2a03:3b41::53
+
+mail: ready
+  mail.example.org  2a03:3b40:fe:1cb::25
+";
+        assert_eq!(report.to_text(), expected);
     }
 }
