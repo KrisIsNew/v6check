@@ -1,6 +1,7 @@
-# add to /home/svc-edge/Caddyfile
+# Add to your Caddyfile; replace example.org.
+# All three names need a certificate: Caddy obtains them itself unless
+# auto_https is off, in which case add your own tls directive.
 
-v6.krisisnew.xyz, v4only.krisisnew.xyz, v6only.krisisnew.xyz {
-	import base
+v6.example.org, v4only.example.org, v6only.example.org {
 	reverse_proxy 127.0.0.1:8092
 }

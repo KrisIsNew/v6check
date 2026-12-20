@@ -1,4 +1,4 @@
-# /home/svc-v6/.config/containers/systemd/v6check.container
+# ~/.config/containers/systemd/v6check.container of the service user
 [Unit]
 Description=v6check: IPv6 readiness checker
 After=network-online.target
@@ -10,13 +10,14 @@ ContainerName=v6check
 PublishPort=127.0.0.1:8092:8080
 AutoUpdate=registry
 
-# Caddy overwrites X-Forwarded-For, so the right-most entry is the real
-# client. Never set this when the port is reachable without the proxy.
+# The reverse proxy overwrites X-Forwarded-For, so the right-most entry is
+# the real client. Never set this when the port is reachable without the proxy.
 Environment=V6CHECK_TRUST_FORWARDED=true
 
 # Single-protocol names for the connection test: A only, AAAA only.
-Environment=V6CHECK_IPV4_HOST=v4only.krisisnew.xyz
-Environment=V6CHECK_IPV6_HOST=v6only.krisisnew.xyz
+# Replace with your own; without them only the arriving protocol is reported.
+Environment=V6CHECK_IPV4_HOST=v4only.example.org
+Environment=V6CHECK_IPV6_HOST=v6only.example.org
 
 # The service writes nothing: no volume, no tmpfs.
 ReadOnly=true
