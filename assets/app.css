@@ -1,45 +1,67 @@
+/* Values follow the KrisIsNew design system (dark theme). */
 :root {
+  color-scheme: dark;
   --black: #000000;
   --yellow: #dcee00;
-  --text: #f2f2ee;
-  --muted: #9c9789;
-  --rule: #2a2a2a;
-  --font-mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, "Liberation Mono", monospace;
+  --yellow-hi: #e9fb1a;
+  --surface-raised: #0d0d0d;
+  --text-primary: #f0f0f0;
+  --text-body: #dedede;
+  --text-secondary: #a6a6a6;
+  --text-muted: #8f8f8f;
+  --rule-hairline: #262626;
+  --rule-strong: #333333;
+  --font-display: "Archivo", "Helvetica Neue", Arial, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
 }
 
 * { box-sizing: border-box; }
 
-html { background: var(--black); color: var(--text); font-family: var(--font-mono); font-size: 16px; line-height: 1.5; }
-body { margin: 0; }
-main { max-width: 44rem; margin: 0 auto; padding: 3rem 1.25rem 4rem; }
+html { background: var(--black); color: var(--text-body); font-family: var(--font-display); font-size: 16px; line-height: 1.5; }
+body { margin: 0 auto; max-width: 46rem; padding: 0 1.25rem 4rem; }
 
-h1 { font-size: 2rem; margin: 0 0 0.5rem; letter-spacing: -0.02em; }
-h2 { font-size: 1rem; margin: 2rem 0 0.5rem; display: flex; justify-content: space-between; gap: 1rem; border-bottom: 1px solid var(--rule); padding-bottom: 0.25rem; }
-.lede { color: var(--muted); margin: 0 0 2rem; }
+.skip { position: absolute; left: -999rem; }
+.skip:focus { position: static; }
 
-label { display: block; color: var(--muted); font-size: 0.875rem; margin-bottom: 0.25rem; }
+header { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0.5rem 1.5rem; padding: 1.5rem 0 0; border-bottom: 1px solid var(--rule-hairline); }
+.name { margin: 0; font-family: var(--font-mono); font-weight: 700; color: var(--text-primary); }
+nav { display: flex; gap: 1.5rem; }
+nav a { color: var(--text-secondary); text-decoration: none; padding: 0.5rem 0; border-bottom: 2px solid transparent; margin-bottom: -1px; }
+nav a:hover { color: var(--text-primary); }
+nav a[aria-current="page"] { color: var(--text-primary); border-bottom-color: var(--yellow); }
+
+main { padding-top: 2.5rem; }
+h1 { font-size: 2rem; line-height: 1.15; letter-spacing: -0.02em; margin: 0 0 0.5rem; color: var(--text-primary); }
+h2 { font-size: 1rem; margin: 2rem 0 0.5rem; display: flex; justify-content: space-between; gap: 1rem; border-bottom: 1px solid var(--rule-strong); padding-bottom: 0.25rem; color: var(--text-primary); }
+.lede { color: var(--text-secondary); margin: 0 0 1.5rem; max-width: 36rem; }
+
+label { display: block; color: var(--text-muted); font-size: 0.875rem; margin-bottom: 0.25rem; }
 .row { display: flex; gap: 0.5rem; }
-input { flex: 1; min-width: 0; background: var(--black); color: var(--text); border: 1px solid var(--muted); padding: 0.75rem; font: inherit; border-radius: 0; }
-button { background: var(--yellow); color: var(--black); border: 0; padding: 0.75rem 1.25rem; font: inherit; font-weight: 700; cursor: pointer; border-radius: 0; }
+input { flex: 1; min-width: 0; background: var(--black); color: var(--text-primary); border: 1px solid var(--rule-strong); padding: 0.75rem; font: inherit; font-family: var(--font-mono); border-radius: 0; }
+button { background: var(--yellow); color: var(--black); border: 1px solid var(--yellow); padding: 0.75rem 1.25rem; font: inherit; font-weight: 700; cursor: pointer; border-radius: 0; }
+button:hover { background: var(--yellow-hi); }
+button.quiet { background: transparent; color: var(--text-primary); border-color: var(--rule-strong); font-weight: 400; padding: 0.5rem 1rem; }
+button.quiet:hover { border-color: var(--text-secondary); }
 button[disabled] { opacity: 0.5; cursor: progress; }
-input:focus-visible, button:focus-visible { outline: 2px solid var(--yellow); outline-offset: 2px; }
+a:focus-visible, input:focus-visible, button:focus-visible { outline: 2px solid var(--yellow); outline-offset: 2px; }
 
-#message { min-height: 1.5rem; color: var(--muted); }
-#message.error { color: var(--text); }
+.message { min-height: 1.5rem; color: var(--text-secondary); }
 
 .summary { display: flex; align-items: baseline; gap: 1rem; margin-top: 1.5rem; }
-.grade { font-size: 4rem; font-weight: 700; line-height: 1; color: var(--yellow); }
-.score { color: var(--muted); }
+.grade { font-family: var(--font-mono); font-size: 4rem; font-weight: 700; line-height: 1; color: var(--text-primary); border-bottom: 4px solid var(--yellow); }
+.score { color: var(--text-secondary); }
 
-.status { font-weight: 400; color: var(--muted); }
-.status.pass { color: var(--yellow); }
+/* State is carried by the words, never by colour alone. */
+.status { font-weight: 400; color: var(--text-secondary); font-family: var(--font-mono); }
 
 ul { list-style: none; margin: 0; padding: 0; }
-li { display: flex; justify-content: space-between; gap: 1rem; padding: 0.25rem 0; overflow-wrap: anywhere; }
-li span:last-child { color: var(--muted); text-align: right; }
-.note { color: var(--muted); margin: 0.5rem 0 0; }
+li { display: flex; justify-content: space-between; gap: 1.5rem; padding: 0.3rem 0; border-bottom: 1px solid var(--rule-hairline); }
+li span:first-child { color: var(--text-muted); flex: none; }
+li span:last-child { font-family: var(--font-mono); font-size: 0.9375rem; color: var(--text-primary); text-align: right; overflow-wrap: anywhere; }
+.note { color: var(--text-secondary); margin: 0.5rem 0 0; max-width: 36rem; }
+.note a { color: var(--text-primary); }
 
-footer { margin-top: 3rem; border-top: 1px solid var(--rule); padding-top: 1rem; color: var(--muted); font-size: 0.875rem; }
-code { color: var(--text); }
+footer { margin-top: 4rem; border-top: 1px solid var(--rule-hairline); padding-top: 1rem; color: var(--text-muted); font-size: 0.875rem; }
+code { font-family: var(--font-mono); color: var(--text-body); overflow-wrap: anywhere; }
 
-@media (prefers-reduced-motion: no-preference) { button { transition: opacity 120ms; } }
+@media (prefers-reduced-motion: no-preference) { button, nav a { transition: background-color 120ms, border-color 120ms, color 120ms; } }
