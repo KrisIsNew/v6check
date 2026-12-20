@@ -1,0 +1,6 @@
+target/
+
+# Local-only AI rules and the scrap folder never reach a remote
+CLAUDE.md
+.claude/
+_to_delete/

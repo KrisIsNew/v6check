@@ -1,0 +1,45 @@
+:root {
+  --black: #000000;
+  --yellow: #dcee00;
+  --text: #f2f2ee;
+  --muted: #9c9789;
+  --rule: #2a2a2a;
+  --font-mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, "Liberation Mono", monospace;
+}
+
+* { box-sizing: border-box; }
+
+html { background: var(--black); color: var(--text); font-family: var(--font-mono); font-size: 16px; line-height: 1.5; }
+body { margin: 0; }
+main { max-width: 44rem; margin: 0 auto; padding: 3rem 1.25rem 4rem; }
+
+h1 { font-size: 2rem; margin: 0 0 0.5rem; letter-spacing: -0.02em; }
+h2 { font-size: 1rem; margin: 2rem 0 0.5rem; display: flex; justify-content: space-between; gap: 1rem; border-bottom: 1px solid var(--rule); padding-bottom: 0.25rem; }
+.lede { color: var(--muted); margin: 0 0 2rem; }
+
+label { display: block; color: var(--muted); font-size: 0.875rem; margin-bottom: 0.25rem; }
+.row { display: flex; gap: 0.5rem; }
+input { flex: 1; min-width: 0; background: var(--black); color: var(--text); border: 1px solid var(--muted); padding: 0.75rem; font: inherit; border-radius: 0; }
+button { background: var(--yellow); color: var(--black); border: 0; padding: 0.75rem 1.25rem; font: inherit; font-weight: 700; cursor: pointer; border-radius: 0; }
+button[disabled] { opacity: 0.5; cursor: progress; }
+input:focus-visible, button:focus-visible { outline: 2px solid var(--yellow); outline-offset: 2px; }
+
+#message { min-height: 1.5rem; color: var(--muted); }
+#message.error { color: var(--text); }
+
+.summary { display: flex; align-items: baseline; gap: 1rem; margin-top: 1.5rem; }
+.grade { font-size: 4rem; font-weight: 700; line-height: 1; color: var(--yellow); }
+.score { color: var(--muted); }
+
+.status { font-weight: 400; color: var(--muted); }
+.status.pass { color: var(--yellow); }
+
+ul { list-style: none; margin: 0; padding: 0; }
+li { display: flex; justify-content: space-between; gap: 1rem; padding: 0.25rem 0; overflow-wrap: anywhere; }
+li span:last-child { color: var(--muted); text-align: right; }
+.note { color: var(--muted); margin: 0.5rem 0 0; }
+
+footer { margin-top: 3rem; border-top: 1px solid var(--rule); padding-top: 1rem; color: var(--muted); font-size: 0.875rem; }
+code { color: var(--text); }
+
+@media (prefers-reduced-motion: no-preference) { button { transition: opacity 120ms; } }

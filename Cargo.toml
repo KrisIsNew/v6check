@@ -1,0 +1,27 @@
+[package]
+name = "v6check"
+version = "0.1.0"
+edition = "2024"
+description = "Reports how ready a domain is for IPv6: website, name servers and mail"
+license = "MIT"
+repository = "https://github.com/KrisIsNew/v6check"
+publish = false
+
+[dependencies]
+axum = { version = "0.8", default-features = false, features = ["http1", "json", "query", "tokio"] }
+futures-util = "0.3.34"
+hickory-resolver = "0.26.4"
+# Not used directly. hickory-proto 0.26 enables once_cell's "critical-section"
+# feature without "std", which fails to link on a normal target; asking for
+# "std" here unifies the feature set. Drop once upstream fixes it.
+once_cell = { version = "1", features = ["std"] }
+serde = { version = "1.0.230", features = ["derive"] }
+serde_json = "1.0.157"
+tokio = { version = "1.54.2", features = ["rt-multi-thread", "macros", "net", "time", "sync", "signal"] }
+
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true
