@@ -1,0 +1,33 @@
+# /home/svc-web/.config/containers/systemd/v6check.container
+[Unit]
+Description=v6check: IPv6 readiness checker
+After=network-online.target
+Wants=network-online.target
+
+[Container]
+Image=ghcr.io/krisisnew/v6check:latest
+ContainerName=v6check
+PublishPort=127.0.0.1:8092:8080
+AutoUpdate=registry
+
+# Caddy overwrites X-Forwarded-For, so the right-most entry is the real
+# client. Never set this when the port is reachable without the proxy.
+Environment=V6CHECK_TRUST_FORWARDED=true
+
+# The service writes nothing: no volume, no tmpfs.
+ReadOnly=true
+NoNewPrivileges=true
+DropCapability=ALL
+
+# The image has no shell or wget; the binary checks itself.
+HealthCmd=/v6check --healthcheck
+HealthInterval=30s
+HealthRetries=3
+HealthStartPeriod=5s
+
+[Service]
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=default.target
