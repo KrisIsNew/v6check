@@ -37,6 +37,8 @@ async function getJson(url, timeoutMs) {
   return body;
 }
 
+const configuration = getJson("/api/v1/config");
+
 /* ---- views ---- */
 
 const VIEWS = ["connection", "domain", "address"];
@@ -184,7 +186,7 @@ async function testConnection() {
   title.textContent = "Testing your connection";
   summary.textContent = "Asking this server over each protocol in turn.";
   try {
-    const config = await getJson("/api/v1/config");
+    const config = await configuration;
     const hostUrl = (host) => location.protocol + "//" + host + "/api/v1/whoami";
     const [byDefault, v4, v6] = await Promise.all([
       getJson("/api/v1/whoami"),
@@ -286,6 +288,14 @@ function route() {
 }
 
 for (const host of document.querySelectorAll(".host")) host.textContent = location.host;
+
+// Link the footer to the exact commit this instance was built from.
+configuration.then((config) => {
+  if (!/^[0-9a-f]{7,40}$/.test(config.commit || "")) return;
+  const link = el("a", config.commit.slice(0, 7));
+  link.href = "https://github.com/KrisIsNew/v6check/commit/" + config.commit;
+  $("build").append(", this instance runs build ", link);
+}).catch(() => {});
 
 const query = new URLSearchParams(location.search);
 if (query.get("domain")) {

@@ -61,6 +61,8 @@ li span:last-child { font-family: var(--font-mono); font-size: 0.9375rem; color:
 .note { color: var(--text-secondary); margin: 0.5rem 0 0; max-width: 36rem; }
 .note a { color: var(--text-primary); }
 
+footer a { color: var(--text-body); }
+footer a:hover { color: var(--text-primary); }
 footer { margin-top: 4rem; border-top: 1px solid var(--rule-hairline); padding-top: 1rem; color: var(--text-muted); font-size: 0.875rem; }
 code { font-family: var(--font-mono); color: var(--text-body); overflow-wrap: anywhere; }
 

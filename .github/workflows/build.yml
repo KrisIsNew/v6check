@@ -54,6 +54,8 @@ jobs:
         with:
           context: .
           push: true
+          build-args: |
+            V6CHECK_COMMIT=${{ github.sha }}
           tags: |
             ${{ env.IMAGE }}:latest
             ${{ env.IMAGE }}:sha-${{ github.sha }}
