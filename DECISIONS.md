@@ -33,3 +33,9 @@
 - **Interface: three views on one page, hash-routed, no framework.** Colours and type stacks are copied from the design system's dark theme; the fonts themselves are not shipped, so the fallbacks render. Tabs are not a component in the design system yet; this is a plain link row with the signal line and wants a brief for Claude Design before it is reused elsewhere.
 - **The visitor cache holds addresses in memory for an hour.** It is what keeps one page view from costing three sets of lookups. The footer says so instead of claiming nothing is kept.
 
+## 2026-12-20: the page says where it comes from
+
+- **(Kris) Link the page to the author's site, the repository and the licence, in the spirit of open source.**
+- The footer names the MIT licence, links the source and credits KrisIsNew by brand only. The image build bakes the commit into the binary (`V6CHECK_COMMIT`), so a running instance links to the exact source it was built from; a local `cargo build` has no commit and shows no build link.
+- Security reports go through GitHub's private advisories, so no contact address appears in the repository.
+

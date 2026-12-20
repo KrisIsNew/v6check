@@ -6,6 +6,9 @@ WORKDIR /src
 COPY Cargo.toml Cargo.lock ./
 COPY src src
 COPY assets assets
+# Baked into the binary so the page can link to the source it runs.
+ARG V6CHECK_COMMIT=""
+ENV V6CHECK_COMMIT=$V6CHECK_COMMIT
 RUN cargo build --release --locked
 
 # The binary is static and needs no shell, libc or CA bundle: it speaks

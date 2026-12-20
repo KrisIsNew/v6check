@@ -32,6 +32,10 @@ use client::WhoAmI;
 use limit::RateLimiter;
 use resolve::{SystemDns, TcpProber};
 
+/// The commit this binary was built from, set by the image build. Lets the
+/// page link to the exact source that is running.
+const COMMIT: Option<&str> = option_env!("V6CHECK_COMMIT");
+
 const MAX_CONCURRENT_CHECKS: usize = 16;
 const CHECK_DEADLINE: Duration = Duration::from_secs(12);
 const WHOAMI_DEADLINE: Duration = Duration::from_secs(6);
@@ -267,7 +271,12 @@ fn client_ip(app: &App, headers: &HeaderMap, peer: SocketAddr) -> IpAddr {
 }
 
 async fn api_config(State(app): State<Arc<App>>) -> Response {
-    let body = json!({ "ipv4_host": app.ipv4_host, "ipv6_host": app.ipv6_host });
+    let body = json!({
+        "ipv4_host": app.ipv4_host,
+        "ipv6_host": app.ipv6_host,
+        "version": env!("CARGO_PKG_VERSION"),
+        "commit": COMMIT.filter(|commit| !commit.is_empty()),
+    });
     api(StatusCode::OK, Json(body).into_response())
 }
 

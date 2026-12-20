@@ -50,7 +50,8 @@ the two extra host names the page reports only the protocol it arrived over.
 
 `&format=text` works here too: `curl -6 https://v6.krisisnew.xyz/api/v1/whoami?format=text`.
 
-`GET /api/v1/config` returns the two single-protocol host names for the page.
+`GET /api/v1/config` returns the two single-protocol host names for the page,
+plus the version and the commit the running binary was built from.
 
 ## Address
 
@@ -194,6 +195,19 @@ service.
 
 Later versions arrive through `podman auto-update`.
 
+## Contributing
+
+Issues and pull requests are welcome. A change comes with its test;
+`cargo fmt`, `cargo clippy --all-targets -- -D warnings` and `cargo test`
+must pass, and CI runs the same three plus `cargo audit`. Decisions that
+shape the service are recorded in `DECISIONS.md`.
+
+Report a security problem privately through
+[GitHub security advisories](https://github.com/KrisIsNew/v6check/security/advisories/new)
+rather than a public issue.
+
 ## Licence
 
-MIT, see `LICENSE`.
+MIT, see `LICENSE`. Every instance links to its source and to the exact
+commit it runs, in the page footer; if you host a modified copy, point those
+links at your fork.
