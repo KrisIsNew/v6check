@@ -8,7 +8,9 @@ A small HTTP service about IPv6, with three tools behind one page and one API:
   a score with the evidence behind it.
 - **Address.** What an IPv6 or IPv4 address is, read off the address itself.
 
-One static Rust binary, about 1.5 MB, in a `scratch` container.
+One static Rust binary, about 1.5 MB, in a `scratch` container. A public
+instance runs at <https://v6.krisisnew.xyz>; the examples below use
+`v6.example.org` for wherever you host your own.
 
 ## Your connection
 
@@ -48,7 +50,7 @@ the two extra host names the page reports only the protocol it arrived over.
 - `complete` is false when the lookups timed out and only the address was
   analysed.
 
-`&format=text` works here too: `curl -6 https://v6.krisisnew.xyz/api/v1/whoami?format=text`.
+`&format=text` works here too: `curl -6 https://v6.example.org/api/v1/whoami?format=text`.
 
 `GET /api/v1/config` returns the two single-protocol host names for the page,
 plus the version and the commit the running binary was built from.
@@ -108,7 +110,7 @@ instead of being reported as a failure. Grades: A from 90, B from 75, C from
 
 Add `&format=text` for a plain-text report in a terminal:
 
-    curl 'https://v6.krisisnew.xyz/api/v1/check?domain=example.org&format=text'
+    curl 'https://v6.example.org/api/v1/check?domain=example.org&format=text'
 
 Errors are always JSON, `{"error": "..."}`: 400 invalid domain, 404 not in DNS,
 429 rate limit, 502 resolver unavailable, 503 busy, 504 timed out.
@@ -174,10 +176,25 @@ resolver is exercised against a DNS server started on a loopback port.
 
 ## Deploy
 
-1. A push to `main` runs the tests and `cargo audit`, then builds and pushes
-   `ghcr.io/krisisnew/v6check:latest` and `:sha-<commit>`.
-2. A service user of its own, so that a compromise of this container reaches
-   nothing else. Pick a subuid range that no other user has:
+The published image is `ghcr.io/krisisnew/v6check:latest` (also
+`:sha-<commit>`), rebuilt from every push to `main` after the tests and
+`cargo audit` pass. The steps below run it under rootless Podman as a
+systemd Quadlet behind a reverse proxy. Replace `example.org` throughout.
+
+1. **DNS.** Three names for the same server:
+
+   | Name | Records |
+   |---|---|
+   | `v6.example.org` | A and AAAA |
+   | `v4only.example.org` | A only |
+   | `v6only.example.org` | AAAA only |
+
+   None of them may sit behind a CDN or any other proxy you do not run: the
+   service has to see the visitor's own address, and the two single-protocol
+   names have to stay single-protocol. All three need a certificate.
+
+2. **A service user of its own**, so that a compromise of this container
+   reaches nothing else. Pick a subuid range that no other user has:
 
        useradd --system --create-home --shell /usr/sbin/nologin svc-v6
        usermod --add-subuids 362144-427679 --add-subgids 362144-427679 svc-v6
@@ -185,24 +202,26 @@ resolver is exercised against a DNS server started on a loopback port.
        install -d -o svc-v6 -g svc-v6 /home/svc-v6/.config/containers/systemd
        chown -R svc-v6: /home/svc-v6/.config
 
-   Then the Quadlet, `deploy/v6check.container`, into that directory:
+3. **The Quadlet.** Copy `deploy/v6check.container` into that directory and
+   set the two host names in it. Then, as the service user (for example in
+   `machinectl shell svc-v6@`):
 
-       svcctl svc-v6 daemon-reload
-       svcctl svc-v6 start v6check.service
-       svcctl svc-v6 enable --now podman-auto-update.timer
+       systemctl --user daemon-reload
+       systemctl --user start v6check.service
+       systemctl --user enable --now podman-auto-update.timer
        curl -s 'http://127.0.0.1:8092/api/v1/check?domain=example.org'
 
-3. Caddy: `deploy/Caddyfile.snippet` goes into `/home/svc-edge/Caddyfile`, then reload.
-4. DNS: `v6.krisisnew.xyz` with the same A and AAAA as the apex;
-   `v4only.krisisnew.xyz` with the A record only and `v6only.krisisnew.xyz`
-   with the AAAA record only. All three need a certificate.
+   With the timer on, new images from `main` are picked up automatically.
+
+4. **The reverse proxy.** `deploy/Caddyfile.snippet` is the Caddy version.
+   Any proxy will do as long as it terminates TLS for all three names,
+   overwrites `X-Forwarded-For` with the client's address (Caddy does by
+   default) and passes the service's own `Content-Security-Policy` through.
 
 The container must have an IPv6 route of its own. If the log says
 `no IPv6 route from this host`, the reports carry `"prober_has_ipv6": false`
 and reachability is not tested; fix the container network rather than the
 service.
-
-Later versions arrive through `podman auto-update`.
 
 ## Contributing
 

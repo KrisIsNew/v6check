@@ -52,3 +52,9 @@
 - `podman-auto-update.timer` is enabled for `svc-v6`. It could not be under `svc-web`, where updates are deliberately manual; here nothing else shares the user, so new images from `main` are picked up automatically.
 - `install -d -o` sets the owner of the last directory only. The parents it creates under the home directory stay root-owned and Podman refuses to start, hence the `chown -R` in the README.
 
+## 2026-12-20: documentation without our own deployment in it
+
+- **(Kris) The documentation must not use our own domain.** README, the Quadlet and the Caddy snippet now use `example.org` and plain `systemctl --user`; the server's wrapper commands, its Caddyfile path and its shared snippet are gone from the repository. The public instance is named once, as a link.
+- The image name stays `ghcr.io/krisisnew/v6check`: that is where the image really is.
+- Consequence: `deploy/` is a template. The values of the running instance (host names, the proxy's TLS setup) live only on the server.
+
