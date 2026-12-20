@@ -58,3 +58,9 @@
 - The image name stays `ghcr.io/krisisnew/v6check`: that is where the image really is.
 - Consequence: `deploy/` is a template. The values of the running instance (host names, the proxy's TLS setup) live only on the server.
 
+## 2026-12-20: an icon
+
+- **(Kris) The icon made for the directory listing becomes the site's favicon.** "v6" over the signal line, black, off-white and the one yellow. The letters are outlines taken from DejaVu Sans Mono Bold, so the file renders the same with or without that font installed.
+- It was drawn here, not in the design system; if the design system later gets a mark for this service, that one replaces it.
+- `img-src 'self'` joins the content security policy so the browser may load it. Nothing else in the policy changes.
+
