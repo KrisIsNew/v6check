@@ -30,6 +30,8 @@ pub trait Lookup: Send + Sync {
     fn a(&self, name: &str) -> impl Future<Output = Result<Vec<Ipv4Addr>, LookupFailed>> + Send;
     fn ns(&self, name: &str) -> impl Future<Output = Result<Vec<String>, LookupFailed>> + Send;
     fn mx(&self, name: &str) -> impl Future<Output = Result<Vec<MxRecord>, LookupFailed>> + Send;
+    fn txt(&self, name: &str) -> impl Future<Output = Result<Vec<String>, LookupFailed>> + Send;
+    fn ptr(&self, name: &str) -> impl Future<Output = Result<Vec<String>, LookupFailed>> + Send;
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
@@ -394,18 +396,21 @@ fn grade(score: u8) -> char {
 }
 
 #[cfg(test)]
-mod tests {
+pub mod tests {
     use super::*;
     use std::collections::HashMap;
     use std::sync::Mutex;
 
     #[derive(Default)]
-    struct FakeDns {
-        aaaa: HashMap<&'static str, Vec<&'static str>>,
-        a: HashMap<&'static str, Vec<&'static str>>,
-        ns: HashMap<&'static str, Vec<&'static str>>,
-        mx: HashMap<&'static str, Vec<(u16, &'static str)>>,
-        broken: bool,
+    pub struct FakeDns {
+        pub aaaa: HashMap<&'static str, Vec<&'static str>>,
+        pub a: HashMap<&'static str, Vec<&'static str>>,
+        pub ns: HashMap<&'static str, Vec<&'static str>>,
+        pub mx: HashMap<&'static str, Vec<(u16, &'static str)>>,
+        pub txt: HashMap<&'static str, Vec<&'static str>>,
+        pub ptr: HashMap<&'static str, Vec<&'static str>>,
+        pub asked: Mutex<Vec<String>>,
+        pub broken: bool,
     }
 
     impl FakeDns {
@@ -442,6 +447,24 @@ mod tests {
                     })
                     .collect(),
             )
+        }
+        async fn txt(&self, name: &str) -> Result<Vec<String>, LookupFailed> {
+            self.names(&self.txt, name)
+        }
+        async fn ptr(&self, name: &str) -> Result<Vec<String>, LookupFailed> {
+            self.names(&self.ptr, name)
+        }
+    }
+
+    impl FakeDns {
+        fn names(
+            &self,
+            map: &HashMap<&'static str, Vec<&'static str>>,
+            name: &str,
+        ) -> Result<Vec<String>, LookupFailed> {
+            self.asked.lock().unwrap().push(name.to_owned());
+            let found = map.get(name).cloned().unwrap_or_default();
+            self.answer(found.iter().map(|s| s.to_string()).collect())
         }
     }
 
@@ -493,7 +516,7 @@ mod tests {
             a: HashMap::from([("example.org", vec!["192.0.2.10"])]),
             ns: HashMap::from([("example.org", vec!["ns2.example.net", "ns1.example.net"])]),
             mx: HashMap::from([("example.org", vec![(10, "mail.example.org")])]),
-            broken: false,
+            ..FakeDns::default()
         }
     }
 

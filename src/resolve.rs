@@ -71,7 +71,30 @@ fn host(name: &impl ToString) -> String {
     name.to_string().trim_end_matches('.').to_ascii_lowercase()
 }
 
+fn text(strings: &[Box<[u8]>]) -> String {
+    strings
+        .iter()
+        .map(|part| String::from_utf8_lossy(part))
+        .collect()
+}
+
 impl Lookup for SystemDns {
+    async fn txt(&self, name: &str) -> Result<Vec<String>, LookupFailed> {
+        self.query(name, RecordType::TXT, |data| match data {
+            RData::TXT(txt) => Some(text(&txt.txt_data)),
+            _ => None,
+        })
+        .await
+    }
+
+    async fn ptr(&self, name: &str) -> Result<Vec<String>, LookupFailed> {
+        self.query(name, RecordType::PTR, |data| match data {
+            RData::PTR(ptr) => Some(host(&ptr.0)),
+            _ => None,
+        })
+        .await
+    }
+
     async fn aaaa(&self, name: &str) -> Result<Vec<Ipv6Addr>, LookupFailed> {
         self.query(name, RecordType::AAAA, |data| match data {
             RData::AAAA(aaaa) => Some(aaaa.0),
@@ -165,7 +188,7 @@ impl Prober for TcpProber {
 mod tests {
     use super::*;
     use hickory_resolver::proto::op::{Message, OpCode, ResponseCode};
-    use hickory_resolver::proto::rr::rdata::{A, AAAA, MX, NS};
+    use hickory_resolver::proto::rr::rdata::{A, AAAA, MX, NS, PTR, TXT};
     use hickory_resolver::proto::rr::{Name, Record};
 
     /// A one-zone authoritative server on a loopback UDP port.
@@ -198,9 +221,17 @@ mod tests {
                     ("example.org.", RecordType::MX) => {
                         vec![RData::MX(MX::new(10, fqdn("mail.example.org.")))]
                     }
+                    ("example.org.", RecordType::TXT) => {
+                        let parts: Vec<&[u8]> =
+                            vec![b"24971 | 2a03:3b40::/32 ", b"| CZ | ripencc |"];
+                        vec![RData::TXT(TXT::try_new(parts.into_iter()).unwrap())]
+                    }
+                    ("1.2.0.192.in-addr.arpa.", RecordType::PTR) => {
+                        vec![RData::PTR(PTR(fqdn("Host.Example.net.")))]
+                    }
                     _ => Vec::new(),
                 };
-                let known = name.to_ascii() == "example.org.";
+                let known = !rdata.is_empty();
                 let mut response = Message::response(request.metadata.id, OpCode::Query);
                 response.metadata.recursion_desired = true;
                 response.metadata.recursion_available = true;
@@ -237,6 +268,15 @@ mod tests {
         assert_eq!(
             (mx[0].preference, mx[0].host.as_str()),
             (10, "mail.example.org")
+        );
+        // A TXT record split into several strings is joined back together.
+        assert_eq!(
+            dns.txt("example.org").await.unwrap(),
+            vec!["24971 | 2a03:3b40::/32 | CZ | ripencc |"]
+        );
+        assert_eq!(
+            dns.ptr("1.2.0.192.in-addr.arpa").await.unwrap(),
+            vec!["host.example.net"]
         );
     }
 

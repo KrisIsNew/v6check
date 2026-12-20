@@ -1,11 +1,67 @@
 # v6check
 
-A small HTTP service that answers one question: is this domain ready for IPv6?
-It looks at the website, the name servers and the mail servers, and returns a
-score with the evidence behind it. One static Rust binary, about 1.5 MB, in a
-`scratch` container.
+A small HTTP service about IPv6, with three tools behind one page and one API:
 
-## What it checks
+- **Your connection.** Does the visitor have working IPv6, does the browser
+  prefer it, which network is it from, and is it native or a tunnel?
+- **Domain.** Is a domain ready for IPv6: website, name servers and mail, as
+  a score with the evidence behind it.
+- **Address.** What an IPv6 or IPv4 address is, read off the address itself.
+
+One static Rust binary, about 1.5 MB, in a `scratch` container.
+
+## Your connection
+
+The page asks the service three times: over the normal host name, which
+offers both protocols, and over two host names that resolve over one protocol
+only (`V6CHECK_IPV4_HOST`, `V6CHECK_IPV6_HOST`). Whichever answers shows what
+works; the family of the first answer shows what the browser prefers. Without
+the two extra host names the page reports only the protocol it arrived over.
+
+    GET /api/v1/whoami
+
+```json
+{
+  "address": "2001:db8:1:2:211:22ff:fe33:4455",
+  "family": "ipv6",
+  "kind": "global",
+  "public": true,
+  "expanded": "2001:0db8:0001:0002:0211:22ff:fe33:4455",
+  "enclosing_prefix": "2001:db8:1::/48",
+  "reverse_name": "5.5.4.4.3.3.e.f.f.f.2.2.1.1.2.0.2.0.0.0.1.0.0.0.8.b.d.0.1.0.0.2.ip6.arpa",
+  "interface_id": "eui64",
+  "mac": "00:11:22:33:44:55",
+  "ptr": "host.example.net",
+  "network": { "asn": 64496, "name": "EXAMPLE-AS, CZ", "prefix": "2001:db8::/32", "country": "CZ", "registry": "ripencc" },
+  "tunnel": null,
+  "complete": true
+}
+```
+
+- `network` is the origin AS of the address, from Team Cymru's IP-to-ASN
+  service, asked over DNS. Only the enclosing /48 (or /24) is sent.
+- `tunnel` is set for 6to4, Teredo and NAT64 addresses, and for networks
+  whose users are mostly behind a tunnel or proxy (Hurricane Electric's
+  tunnel broker, Cloudflare WARP). It is a hint, not proof.
+- `interface_id` is `eui64`, `manual` or `opaque`. With `eui64` the address
+  gives away the hardware address, shown in `mac`.
+- `complete` is false when the lookups timed out and only the address was
+  analysed.
+
+`&format=text` works here too: `curl -6 https://v6.krisisnew.xyz/api/v1/whoami?format=text`.
+
+`GET /api/v1/config` returns the two single-protocol host names for the page.
+
+## Address
+
+    GET /api/v1/address?ip=2002:c000:204::1
+
+Returns the first block of fields above for any address: kind (global,
+link-local, unique local, 6to4, Teredo, NAT64, documentation and so on), the
+expanded form, the enclosing prefix, the `ip6.arpa` name, an embedded IPv4
+address and the interface identifier. No lookups are made.
+
+## Domain: what it checks
 
 | Area | Check | Points |
 |---|---|---|
@@ -18,8 +74,6 @@ A domain without MX records (or with a null MX) is scored without the mail
 row. When the checker itself has no IPv6 route, reachability is left out
 instead of being reported as a failure. Grades: A from 90, B from 75, C from
 50, D from 25, otherwise F.
-
-## API
 
     GET /api/v1/check?domain=example.org
 
@@ -58,7 +112,7 @@ Add `&format=text` for a plain-text report in a terminal:
 Errors are always JSON, `{"error": "..."}`: 400 invalid domain, 404 not in DNS,
 429 rate limit, 502 resolver unavailable, 503 busy, 504 timed out.
 
-`GET /` serves a one-page form over the same API; `GET /healthz` returns `ok`.
+`GET /` serves the page over the same API; `GET /healthz` returns `ok`.
 
 ## Security model
 
@@ -81,8 +135,11 @@ the limits are the point of the design.
 - **Rate limit.** A burst of 10 checks per client, then one every 6 seconds.
   IPv6 clients are counted per /64. Results are cached for 60 seconds, so
   repeated requests for one domain cause no repeated traffic to it.
-- **No state.** Nothing is written to disk and requested domains are not
-  logged. The container runs read-only, as a non-root user, with every
+- **Visitors.** `whoami` looks up only public addresses, sends a third party
+  no more than the visitor's /48 or /24, and can run with operator lookups
+  off. It has its own limit: a burst of 20, then one every 3 seconds.
+- **No state.** Nothing is written to disk and neither domains nor visitor
+  addresses are logged; answers live in memory for at most an hour. The container runs read-only, as a non-root user, with every
   capability dropped.
 
 ## Configuration
@@ -92,7 +149,13 @@ the limits are the point of the design.
 | `V6CHECK_LISTEN` | `0.0.0.0:8080` | listen address |
 | `V6CHECK_TRUST_FORWARDED` | unset | `true` reads the client address from the right-most `X-Forwarded-For` entry; only behind a proxy that overwrites the header |
 
-DNS resolvers come from `/etc/resolv.conf`.
+| `V6CHECK_IPV4_HOST` | unset | host name with an A record only, for the connection test |
+| `V6CHECK_IPV6_HOST` | unset | host name with an AAAA record only, for the connection test |
+| `V6CHECK_OPERATOR_LOOKUP` | on | `off` stops the Team Cymru lookups; `network` is then always null |
+
+DNS resolvers come from `/etc/resolv.conf`. The two host names are added to
+the page's `connect-src`, so a proxy must pass the service's own
+`Content-Security-Policy` through rather than replace it.
 
 ## Development
 
@@ -120,7 +183,9 @@ resolver is exercised against a DNS server started on a loopback port.
        curl -s 'http://127.0.0.1:8092/api/v1/check?domain=example.org'
 
 3. Caddy: `deploy/Caddyfile.snippet` goes into `/home/svc-edge/Caddyfile`, then reload.
-4. DNS: `v6.krisisnew.xyz` with the same A and AAAA as the apex.
+4. DNS: `v6.krisisnew.xyz` with the same A and AAAA as the apex;
+   `v4only.krisisnew.xyz` with the A record only and `v6only.krisisnew.xyz`
+   with the AAAA record only. All three need a certificate.
 
 The container must have an IPv6 route of its own. If the log says
 `no IPv6 route from this host`, the reports carry `"prober_has_ipv6": false`

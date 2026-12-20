@@ -3,32 +3,65 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>v6check: is a domain ready for IPv6?</title>
-<meta name="description" content="Checks whether a domain's website, name servers and mail servers are reachable over IPv6.">
+<meta name="color-scheme" content="dark">
+<title>v6check: your connection, a domain or an address, over IPv6</title>
+<meta name="description" content="Tests whether your connection has working IPv6, checks whether a domain is ready for it, and explains any IPv6 address.">
 <link rel="stylesheet" href="/assets/app.css">
 </head>
 <body>
-<main>
-  <h1>v6check</h1>
-  <p class="lede">Is a domain ready for IPv6? Website, name servers and mail, in one request.</p>
+<a class="skip" href="#main">Skip to content</a>
+<header>
+  <p class="name">v6check</p>
+  <nav aria-label="Tools">
+    <a href="#connection" data-view="connection">Your connection</a>
+    <a href="#domain" data-view="domain">Domain</a>
+    <a href="#address" data-view="address">Address</a>
+  </nav>
+</header>
 
-  <form id="form" action="/api/v1/check" method="get">
-    <label for="domain">Domain</label>
-    <div class="row">
-      <input id="domain" name="domain" type="text" inputmode="url" autocomplete="off"
-             autocapitalize="none" spellcheck="false" placeholder="example.org" maxlength="253" required>
-      <button type="submit">Check</button>
-    </div>
-  </form>
+<main id="main">
+  <section id="connection" aria-labelledby="connection-title">
+    <h1 id="connection-title">Testing your connection</h1>
+    <p class="lede" id="connection-summary" role="status" aria-live="polite">Asking this server over each protocol in turn.</p>
+    <div id="connection-result"></div>
+    <p><button type="button" class="quiet" id="connection-again">Run again</button></p>
+  </section>
 
-  <p id="message" role="status" aria-live="polite"></p>
-  <section id="result" hidden aria-label="Result"></section>
+  <section id="domain" aria-labelledby="domain-title" hidden>
+    <h1 id="domain-title">Is a domain ready for IPv6?</h1>
+    <p class="lede">Website, name servers and mail, in one request.</p>
+    <form id="domain-form" action="/api/v1/check" method="get">
+      <label for="domain-input">Domain</label>
+      <div class="row">
+        <input id="domain-input" name="domain" type="text" inputmode="url" autocomplete="off"
+               autocapitalize="none" spellcheck="false" placeholder="example.org" maxlength="253" required>
+        <button type="submit">Check</button>
+      </div>
+    </form>
+    <p class="message" id="domain-message" role="status" aria-live="polite"></p>
+    <div id="domain-result"></div>
+  </section>
 
-  <footer>
-    <p>JSON: <code>GET /api/v1/check?domain=example.org</code></p>
-    <p>Only DNS lookups and a bare TCP handshake on ports 443 and 80. Nothing is sent to the checked host and nothing is stored.</p>
-  </footer>
+  <section id="address" aria-labelledby="address-title" hidden>
+    <h1 id="address-title">What is this address?</h1>
+    <p class="lede">Paste any IPv6 or IPv4 address. Nothing is looked up; the answer is read off the address itself.</p>
+    <form id="address-form" action="/api/v1/address" method="get">
+      <label for="address-input">Address</label>
+      <div class="row">
+        <input id="address-input" name="ip" type="text" autocomplete="off" autocapitalize="none"
+               spellcheck="false" placeholder="2001:db8::1" maxlength="64" required>
+        <button type="submit">Explain</button>
+      </div>
+    </form>
+    <p class="message" id="address-message" role="status" aria-live="polite"></p>
+    <div id="address-result"></div>
+  </section>
 </main>
+
+<footer>
+  <p>From a terminal: <code>curl -6 https://<span class="host"></span>/api/v1/whoami?format=text</code></p>
+  <p>Nothing is written to disk and the service keeps no request log; answers stay in memory for up to an hour. To name your network, the first 48 bits of your address (never all of it) are looked up at Team Cymru. A domain check sends nothing to the checked host beyond a bare TCP handshake.</p>
+</footer>
 <script src="/assets/app.js" defer></script>
 </body>
 </html>
