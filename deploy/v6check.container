@@ -14,6 +14,10 @@ AutoUpdate=registry
 # client. Never set this when the port is reachable without the proxy.
 Environment=V6CHECK_TRUST_FORWARDED=true
 
+# Single-protocol names for the connection test: A only, AAAA only.
+Environment=V6CHECK_IPV4_HOST=v4only.krisisnew.xyz
+Environment=V6CHECK_IPV6_HOST=v6only.krisisnew.xyz
+
 # The service writes nothing: no volume, no tmpfs.
 ReadOnly=true
 NoNewPrivileges=true
